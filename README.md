@@ -39,6 +39,8 @@ Open a notebook in VS Code, choose the `.venv` kernel (top-right **Select Kernel
 | 2 — Internal data & feasibility | `notebooks/Class_2_Internal_Data.ipynb` | Yes |
 | 3 — External data (scraping, APIs) | `notebooks/Class_3_External_Data.ipynb` | Yes |
 | 4 — Joins, aggregation & visuals | `notebooks/Class_4_Joins_and_Visuals.ipynb` | Yes |
+| 5 — Ranking the candidate sites | `notebooks/Class_5_Ranking_Sites.ipynb` | Yes |
+| 6 — Validation & the business case | `notebooks/Class_6_Validation_and_Business_Case.ipynb` | Yes |
 
 Class 3 also needs internet (the practice site, optional openrouteservice key, Overpass). If the practice site is unreachable, the notebook serves the same pages from this repo.
 
