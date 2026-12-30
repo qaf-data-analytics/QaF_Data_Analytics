@@ -1,6 +1,6 @@
 # QaF Data Analytics — Module 4 practice materials
 
-Everything needed to run the Module 4 code (Classes 1–4) on the fictional **Sanad Distribution** case.
+Everything needed to run the Module 4 code (Classes 1–6) on the fictional **Sanad Distribution** case.
 The workflow is **VS Code + Docker**: the data lives in a PostgreSQL database running in Docker, and each class has a Jupyter notebook you run in VS Code.
 
 ## One-time setup
@@ -56,7 +56,6 @@ Class 3 also needs internet (the practice site, optional openrouteservice key, O
 ## Data
 
 - `data/generate_sanad_data.py` — builds Sanad's internal tables (areas, retailers, warehouses, orders, deliveries, stock) and the Class 3–4 reference data (candidate_sites, drive_times, fsq_places_sample). Fixed seed: everyone gets identical data.
-- `data/check_script_numbers.py` — checks the generated data against every figure quoted in the course videos (`python data/check_script_numbers.py` → 38/38).
 - `docker/` — PostgreSQL 16 compose file and the load script that runs on first start.
 
 All data is synthetic. `fsq_places_sample` imitates the shape of Foursquare's open data but contains no real Foursquare records.

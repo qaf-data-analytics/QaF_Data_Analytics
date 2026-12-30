@@ -163,7 +163,7 @@ def main(out):
     did, oid = 5_000_001, 9_000_001
     for m in MONTHS:
         month_days = pd.date_range(m.start_time, m.end_time, freq="D")
-        work_days = month_days[month_days.dayofweek != 4][:DAYS_PER_MONTH]   # Fridays off
+        work_days = month_days[month_days.day_of_week != 4][:DAYS_PER_MONTH]   # Fridays off
         plan = []
         for a, s in zip(nc_ids, [x[1] for x in NC]):
             area_for_month = TAGAMOA_ID if (a == fifth_id and m < RENAME_MONTH) else a
