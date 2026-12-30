@@ -1,12 +1,12 @@
 """
-Generate the fictional "Sanad Distribution" dataset used in Module 4 (Classes 2-4).
+Generate the fictional "Sanad Distribution" dataset used in Module 4 (Classes 2-6).
 
 Same seed -> same data for everyone. Run:
     python data/generate_sanad_data.py            # writes CSVs to data/sanad/
     python data/generate_sanad_data.py --out DIR
 
 Tables (internal, Class 2): areas, retailers, warehouses, orders, deliveries, stock
-Reference data (external, Classes 3-4): candidate_sites, drive_times, fsq_places_sample
+Reference data (external, Classes 3-6): candidate_sites, drive_times, fsq_places_sample
 
 All data is synthetic. "fsq_places_sample" imitates the shape of Foursquare open data
 but contains NO real Foursquare records.
@@ -20,10 +20,10 @@ import pandas as pd
 SEED = 2026
 MONTHS = pd.period_range("2025-05", "2026-10", freq="M")          # 18 months
 DAYS_PER_MONTH = 26
-RENAME_MONTH = pd.Period("2026-02", "M")                            # "Tagamoa 5" -> "Fifth Settlement"
+RENAME_MONTH = pd.Period("2026-02", "M")                            # area-name change in the source system
 
 # ---------------------------------------------------------------- areas
-# New Cairo cluster: share of cluster demand, cost per drop, on-time anchor, centroid
+# New Cairo cluster: demand share, typical cost per drop, centroid
 NC = [
     # name,             share, cost, lat,     lon
     ("Fifth Settlement", .14, 178, 30.0130, 31.4500),
@@ -37,7 +37,7 @@ NC = [
     ("Mostakbal City",   .08, 184, 30.0300, 31.5500),
     ("Badr City",        .08, 189, 30.1350, 31.7250),
 ]
-# Other areas named in the scripts (cost per drop targets)
+# Other named areas (typical cost per drop)
 NAMED = [
     ("Nasr City", "East", 121, 30.0560, 31.3450),
     ("Heliopolis", "East", 115, 30.0900, 31.3300),
@@ -50,7 +50,7 @@ NAMED = [
     ("Shubra", "Central", 106, 30.0900, 31.2450),
     ("Hadayek October", "West", 101, 29.9100, 31.0300),
 ]
-NC_TARGET_MONTHLY = {  # EGP millions, from the Class 2 chart (others interpolated)
+NC_TARGET_MONTHLY = {  # EGP millions per month (others interpolated)
     "2025-05": 28.0, "2025-08": 30.1, "2025-11": 32.6, "2026-02": 35.0,
     "2026-05": 37.8, "2026-08": 39.9, "2026-10": 41.0,
 }
@@ -72,10 +72,10 @@ def build_areas(rng):
         rows.append(dict(area_id=aid, area_name=name, zone=zone, cluster=None,
                          served_by_wh=1 if zone == "East" else 2, nc_share=0, cost_target=cost, lat=lat, lon=lon))
         aid += 1
-    # filler districts to reach 60 areas; costs chosen so the unweighted area mean is 118
+    # remaining districts to reach 60 areas
     n_fill = 60 - len(rows)
     named_costs = [r["cost_target"] for r in rows if r["area_name"] != "Tagamoa 5"]
-    total_needed = 118 * 59 - sum(named_costs)          # 59 distinct areas (Tagamoa 5 = Fifth Settlement)
+    total_needed = 118 * 59 - sum(named_costs)          # 59 distinct areas
     fill_costs = rng.normal(total_needed / n_fill, 6, n_fill)
     fill_costs += (total_needed - fill_costs.sum()) / n_fill
     for i in range(n_fill):
@@ -132,7 +132,7 @@ def main(out):
     # copy coordinates of the old Fifth Settlement records onto the new ones (same physical shops)
     old = retailers.index[retailers.era.eq("old")]; new = retailers.index[retailers.era.eq("new")]
     retailers.loc[new, ["lat", "lon"]] = retailers.loc[old, ["lat", "lon"]].values
-    # key accounts: 200 rows, 80 of them in New Cairo
+    # key accounts
     nc_mask = retailers.area_id.isin(nc_ids + [TAGAMOA_ID]) & retailers.era.ne("old")
     ka_nc = rng.choice(retailers.index[nc_mask], 80, replace=False)
     ka_other = rng.choice(retailers.index[~retailers.area_id.isin(nc_ids + [TAGAMOA_ID])], 120, replace=False)
@@ -141,7 +141,7 @@ def main(out):
     # old records of key-account shops are key accounts too
     ka_new_fifth = retailers.index[retailers.era.eq("new") & retailers.is_top200]
     retailers.loc[old[np.isin(new, ka_new_fifth)], "is_top200"] = True
-    # exactly 212 retailers without coordinates
+    # some retailers have no coordinates
     miss = rng.choice(retailers.index, 212, replace=False)
     retailers.loc[miss, ["lat", "lon"]] = np.nan
 
@@ -153,7 +153,7 @@ def main(out):
 
     # ------------------------------------------------------------ deliveries + orders
     nc_target = nc_monthly_targets()
-    rest_target = pd.Series(np.linspace(40e6, 44.8e6, len(MONTHS)), index=MONTHS)   # +12%
+    rest_target = pd.Series(np.linspace(40e6, 44.8e6, len(MONTHS)), index=MONTHS)
     VALUE_PER_DROP = {"nc": 3190.0, "rest": 3850.0}
     NC_SET = set(nc_ids + [TAGAMOA_ID])
     rest_weights = other_counts / other_counts.sum()
@@ -195,7 +195,7 @@ def main(out):
     # promise: same-day for key accounts, next-day for everyone else
     D["planned_date"] = D.order_date + pd.to_timedelta(np.where(D.is_top200, 0, 1), unit="D")
 
-    # status: exactly 92% delivered / 2% partial / 6% failed overall; failures higher in New Cairo
+    # delivery status
     status = np.array(["delivered"] * N, dtype=object)
     n_fail, n_part = int(round(.06 * N)), int(round(.02 * N))
     nc_idx, rest_idx = np.flatnonzero(D.is_nc), np.flatnonzero(~D.is_nc)
@@ -208,11 +208,11 @@ def main(out):
     status[part_idx] = "partial"
     D["status"] = status
 
-    # cost per drop: area target with noise; failed stops cost 80%; exactly 9,800 failed stops without cost
+    # cost per drop: area level with noise; some failed stops have no recorded cost
     cost_target = D.area_id.map(area_lookup.cost_target).to_numpy(float)
     cost = cost_target * rng.lognormal(0, .18, N) / np.exp(.18 ** 2 / 2)
     cost = np.where(status == "failed", cost * .8, cost)
-    # re-centre each area so its mean over recorded costs hits the target
+    # re-centre each area on its typical cost
     D["drop_cost_egp"] = cost
     fail_nc = np.intersect1d(fail_idx, nc_idx); fail_rest = np.intersect1d(fail_idx, rest_idx)
     null_idx = np.r_[rng.choice(fail_nc, 3600, replace=False), rng.choice(fail_rest, 9800 - 3600, replace=False)]
@@ -220,7 +220,7 @@ def main(out):
     means = D.groupby("area_id").drop_cost_egp.mean()
     D["drop_cost_egp"] = (D.drop_cost_egp * D.area_id.map(area_lookup.cost_target / means)).round(2)
 
-    # delivered_at: on-time 81% in New Cairo, 93% elsewhere; key accounts in New Cairo get same-day 58%
+    # delivered_at
     ontime_p = np.where(D.is_nc, .81, .93)
     on_time = rng.random(N) < ontime_p
     ka_nc_mask = (D.is_top200 & D.is_nc).to_numpy()
@@ -273,7 +273,7 @@ def main(out):
     sites["industrial_zone"] = True
     sites["source"] = "sandbox-warehouse-listings"
     sites["retrieved_at"] = "2026-11-05"
-    # which New Cairo areas each site does NOT reach within 45 min at 10 am
+    # drive times from each site to each area
     uncovered = {
         "A": ["Katameya", "First Settlement"],
         "B": ["Katameya", "First Settlement", "Third Settlement"],
@@ -291,12 +291,12 @@ def main(out):
                 far = name in uncovered[s.site_id]
                 lo_hi = (48, 75)
                 if far and s.site_id == "A":
-                    lo_hi = (48, 58)    # reachable at 6 am (free-flow x 1.1 <= 45): A overtakes G off-peak
+                    lo_hi = (48, 58)
                 if far and s.site_id == "G":
-                    lo_hi = (62, 75)    # still beyond 45 min even at 6 am
+                    lo_hi = (62, 75)
                 m10 = round(float(rng.uniform(*lo_hi) if far else rng.uniform(12, 44)), 1)
             else:
-                m10 = round(float(rng.uniform(46, 110)), 1)  # outside New Cairo: always beyond 45 min
+                m10 = round(float(rng.uniform(46, 110)), 1)  # areas outside New Cairo
             dt_rows.append(dict(site_id=s.site_id, area_id=int(a.area_id),
                                 minutes_free_flow=round(m10 / 1.45, 1), minutes_10am=m10))
     drive_times = pd.DataFrame(dt_rows)

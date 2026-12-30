@@ -55,7 +55,7 @@ Class 3 also needs internet (the practice site, optional openrouteservice key, O
 
 ## Data
 
-- `data/generate_sanad_data.py` — builds Sanad's internal tables (areas, retailers, warehouses, orders, deliveries, stock) and the Class 3–4 reference data (candidate_sites, drive_times, fsq_places_sample). Fixed seed: everyone gets identical data.
+- `data/generate_sanad_data.py` — builds Sanad's internal tables (areas, retailers, warehouses, orders, deliveries, stock) and the Classes 3–6 reference data (candidate_sites, drive_times, fsq_places_sample). Fixed seed: everyone gets identical data.
 - `docker/` — PostgreSQL 16 compose file and the load script that runs on first start.
 
 All data is synthetic. `fsq_places_sample` imitates the shape of Foursquare's open data but contains no real Foursquare records.

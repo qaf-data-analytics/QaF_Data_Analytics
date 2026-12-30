@@ -1,6 +1,6 @@
 # Docker + PostgreSQL
 
-The Sanad database used in Classes 2–4. From the repo folder:
+The Sanad database used in Classes 2–6. From the repo folder:
 
 ```bash
 python data/generate_sanad_data.py      # creates data/sanad/*.csv first
