@@ -10,7 +10,7 @@ The workflow is **VS Code + Docker**: the data lives in a PostgreSQL database ru
 Then, in a terminal:
 
 ```bash
-git clone https://github.com/MostafaElFar96/QaF_Data_Analytics
+git clone https://github.com/qaf-data-analytics/QaF_Data_Analytics
 cd QaF_Data_Analytics
 code .                                  # opens the folder in VS Code
 ```
@@ -64,7 +64,7 @@ All data is synthetic. `fsq_places_sample` imitates the shape of Foursquare's op
 ## Sandbox Warehouse Listings (practice scraping site)
 
 A fictional warehouse-listings website for Class 3, served by GitHub Pages from this repo's root:
-https://mostafaelfar96.github.io/QaF_Data_Analytics/
+https://qaf-data-analytics.github.io/QaF_Data_Analytics/
 
 - Listings: `warehouses/page-1.html` … `page-5.html` (37 listings)
 - `robots.txt`: disallows `/contacts/`, asks for a 2-second crawl delay
